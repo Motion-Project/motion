@@ -89,7 +89,6 @@ class cls_algsec {
             void image_show(cv::Mat &mat_dst);
             void debug_notice(cv::Mat &mat_dst,bool isdetect);
 
-            std::string                 config;
             ctx_params                  *params;
 
             std::string                 model_file;
