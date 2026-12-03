@@ -30,7 +30,6 @@
             void tune_smartmask();
             void ref_frame_update();
             void ref_frame_reset();
-            void stddev();
             void location();
             u_char  *smartmask_final;
         private:
