@@ -1058,6 +1058,7 @@ cls_alg::cls_alg(cls_camera *p_cam)
 
     cam = p_cam;
 
+    smartmask_count = 20;
     smartmask =(unsigned char*) mymalloc((uint)cam->imgs.motionsize);
     smartmask_final =(unsigned char*) mymalloc((uint)cam->imgs.motionsize);
     smartmask_buffer =(int*) mymalloc((uint)cam->imgs.motionsize * sizeof(*smartmask_buffer));
