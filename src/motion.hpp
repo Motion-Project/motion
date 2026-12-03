@@ -41,6 +41,8 @@
 #include <sys/wait.h>
 #include <sys/ioctl.h>
 #include <sys/param.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
 #include <stdint.h>
 #include <pthread.h>
 #include <microhttpd.h>
@@ -48,6 +50,7 @@
 #include <format>
 #include <list>
 #include <vector>
+#include <queue>
 #include <unordered_map>
 #include <iostream>
 #include <fstream>
@@ -56,9 +59,8 @@
 #include <algorithm>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <sys/socket.h>
 #include <thread>
-#include "zlib.h"
+#include <zlib.h>
 
 #if defined(HAVE_PTHREAD_NP_H)
     #include <pthread_np.h>
@@ -92,6 +94,13 @@
     #else
         #include <sys/videoio.h>
     #endif
+#endif
+
+#ifdef HAVE_LIBCAM
+    #include <libcamera/libcamera.h>
+    #define LIBCAMVER (LIBCAMERA_VERSION_MAJOR * 1000000)+(LIBCAMERA_VERSION_MINOR* 1000) + LIBCAMERA_VERSION_PATCH
+#else
+    #define LIBCAMVER 0
 #endif
 
 class cls_motapp;
@@ -257,7 +266,10 @@ class cls_motapp {
 
         pthread_mutex_t     mutex_camlst;       /* Lock the list of cams while adding/removing */
         pthread_mutex_t     mutex_post;         /* mutex to allow for processing of post actions*/
-
+        #ifdef HAVE_LIBCAM
+            std::unique_ptr<libcamera::CameraManager>   libcam_mgr;
+            bool    libcam_mgr_started;
+        #endif
         void signal_process();
         bool check_devices();
         void check_restart();
@@ -275,6 +287,7 @@ class cls_motapp {
         void ntc();
         void watchdog(uint camindx);
         void init_webu();
+        void init_libcam();
 };
 
 #endif /* _INCLUDE_MOTION_HPP_ */

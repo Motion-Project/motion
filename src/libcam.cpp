@@ -33,42 +33,39 @@ using namespace libcamera;
 
 int cls_libcam::start_mgr()
 {
-    int retcd, indx;
+    int indx;
     std::string camid;
 
     MOTION_LOG(NTC, NO_ERRNO,_("Starting."));
-
-    retcd = cam_mgr->start();
-    if (retcd != 0) {
+    if (cam->app->libcam_mgr_started == false) {
         MOTION_LOG(ERR, NO_ERRNO
-            ,_("Error starting camera manager.  Return code: %d"),retcd);
-        return retcd;
+            ,_("camera manager not running"));
+        return -1;
     }
-    started_mgr = true;
 
-    MOTION_LOG(NTC, NO_ERRNO,_("cam_mgr started."));
-    if (cam_mgr->cameras().size() == 0) {
+    if (cam->app->libcam_mgr->cameras().size() == 0) {
         MOTION_LOG(ERR, NO_ERRNO
             ,_("No camera devices found"));
         return -1;
     }
 
-    for (indx=0;indx<cam_mgr->cameras().size();indx++) {
+    for (indx=0;indx<cam->app->libcam_mgr->cameras().size();indx++) {
         MOTION_LOG(NTC, NO_ERRNO
             ,_("Available libcam_device '%s'")
-            , cam_mgr->cameras()[indx]->id().c_str());
+            , cam->app->libcam_mgr->cameras()[indx]->id().c_str());
     }
-    if (cam->cfg->libcam_device == "camera0"){
+
+    if (cam->cfg->libcam_device == "camera0") {
         MOTION_LOG(NTC, NO_ERRNO
             ,_("camera0 specified as device.  Using the first device found. %s")
-            , cam_mgr->cameras()[0]->id().c_str());
-        camid = cam_mgr->cameras()[0]->id();
+            , cam->app->libcam_mgr->cameras()[0]->id().c_str());
+        camid = cam->app->libcam_mgr->cameras()[0]->id();
     } else {
         camid = "";
-        for (indx=0;indx<cam_mgr->cameras().size();indx++) {
+        for (indx=0;indx<cam->app->libcam_mgr->cameras().size();indx++) {
             if (cam->cfg->libcam_device ==
-                cam_mgr->cameras()[indx]->id()) {
-                camid = cam_mgr->cameras()[0]->id();
+                cam->app->libcam_mgr->cameras()[indx]->id()) {
+                camid = cam->app->libcam_mgr->cameras()[indx]->id();
             }
         }
         if (camid == "") {
@@ -78,7 +75,7 @@ int cls_libcam::start_mgr()
             return -1;
         }
     }
-    camera = cam_mgr->get(camid);
+    camera = cam->app->libcam_mgr->get(camid);
     camera->acquire();
     started_aqr = true;
 
@@ -639,7 +636,6 @@ void cls_libcam::req_complete(Request *request)
 int cls_libcam::libcam_start()
 {
     started_cam = false;
-    started_mgr = false;
     started_aqr = false;
     started_req = false;
     set_controls = true;
@@ -697,11 +693,6 @@ void cls_libcam::libcam_stop()
         camera->release();
         camera.reset();
         started_cam = false;
-    }
-
-    if (started_mgr) {
-        cam_mgr->stop();
-        started_mgr = false;
     }
 
     cam->device_status = STATUS_CLOSED;
@@ -854,7 +845,6 @@ cls_libcam::cls_libcam(cls_camera *p_cam)
         params = cam->cfg->params[cam->cfg->pmap[PARM_PCAT_LIB]];
         reconnect_count = 0;
         cam->watchdog = cam->cfg->watchdog_tmo * 3; /* 3 is arbitrary multiplier to give startup more time*/
-        cam_mgr = std::make_unique<CameraManager>();
         if (libcam_start() < 0) {
             MOTION_LOG(ERR, NO_ERRNO,_("libcam failed to open"));
             libcam_stop();

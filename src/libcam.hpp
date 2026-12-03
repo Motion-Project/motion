@@ -19,12 +19,6 @@
 #ifndef _INCLUDE_LIBCAM_HPP_
 #define _INCLUDE_LIBCAM_HPP_
     #ifdef HAVE_LIBCAM
-        #include <queue>
-        #include <sys/mman.h>
-        #include <libcamera/libcamera.h>
-
-        #define LIBCAMVER (LIBCAMERA_VERSION_MAJOR * 1000000)+(LIBCAMERA_VERSION_MINOR* 1000) + LIBCAMERA_VERSION_PATCH
-
         /* Buffers and sizes for planes of image*/
         struct ctx_imgmap {
             uint8_t *buf;
@@ -43,7 +37,6 @@
                 cls_camera  *cam;
                 cls_convert *convert;
 
-                std::unique_ptr<libcamera::CameraManager>           cam_mgr;
                 std::shared_ptr<libcamera::Camera>                  camera;
                 std::unique_ptr<libcamera::CameraConfiguration>     libcam_cfg;
                 std::unique_ptr<libcamera::FrameBufferAllocator>    frmbuf;
@@ -54,7 +47,6 @@
                 std::vector<ctx_imgmap> membuf;
                 ctx_params              *params;
                 bool    started_cam;
-                bool    started_mgr;
                 bool    started_aqr;
                 bool    started_req;
                 int     reconnect_count;
@@ -76,7 +68,6 @@
                 int req_add(libcamera::Request *request);
         };
     #else
-        #define LIBCAMVER 0
         class cls_libcam {
             public:
                 cls_libcam(cls_camera *p_cam);

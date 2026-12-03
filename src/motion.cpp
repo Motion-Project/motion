@@ -553,6 +553,29 @@ void cls_motapp::init_webu()
 
 }
 
+void cls_motapp::init_libcam()
+{
+    #ifdef HAVE_LIBCAM
+        int indx, retcd;
+        libcam_mgr_started = false;
+        for (indx=0;indx<cam_list.size();indx++) {
+            if (cam_list[indx]->cfg->libcam_device != "") {
+                libcam_mgr = std::make_unique<libcamera::CameraManager>();
+                retcd = libcam_mgr->start();
+                if (retcd != 0) {
+                    MOTION_LOG(ERR, NO_ERRNO
+                        ,_("Error starting camera manager.  Return code: %d")
+                        ,retcd);
+                }
+                libcam_mgr_started = true;
+                MOTION_LOG(NTC, NO_ERRNO,_("libcam_mgr started."));
+                return;
+            }
+        }
+    #endif
+
+}
+
 void cls_motapp::init(int p_argc, char *p_argv[])
 {
     int indx;
@@ -603,6 +626,7 @@ void cls_motapp::init(int p_argc, char *p_argv[])
     dbse = new cls_dbse(this);
     schedule = new cls_schedule(this);
     init_webu();
+    init_libcam();
 
     if ((cam_cnt > 0) || (snd_cnt > 0)) {
         for (indx=0; indx<cam_cnt; indx++) {
@@ -654,6 +678,12 @@ void cls_motapp::deinit()
     pthread_mutex_destroy(&mutex_camlst);
     pthread_mutex_destroy(&mutex_post);
 
+    #ifdef HAVE_LIBCAM
+        if (libcam_mgr_started == true) {
+            libcam_mgr->stop();
+            libcam_mgr_started = false;
+        }
+    #endif
 }
 
 /* Check for whether to add a new cam */
