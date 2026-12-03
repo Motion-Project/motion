@@ -489,7 +489,7 @@ void cls_webu_json::movies_list()
         if (webu->wb_actions->params_array[indx].param_name == "movies") {
             if (webu->wb_actions->params_array[indx].param_value == "off") {
                 MOTION_LOG(INF, NO_ERRNO, _("Movies via webcontrol disabled"));
-                webua->resp_page += "{\"count\" : 0} ";
+                webua->resp_page += "{\"count\" : 0";
                 webua->resp_page += ",\"device_id\" : ";
                 webua->resp_page += std::to_string(webua->cam->cfg->device_id);
                 webua->resp_page += "}";
