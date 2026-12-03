@@ -69,9 +69,8 @@
     };
 
     struct ctx_key {
-        char                        *key_nm;        /* Name of the key item */
-        char                        *key_val;       /* Value of the key item */
-        size_t                      key_sz;         /* The size of the value */
+        std::string     key_nm;        /* Name of the key item */
+        std::string     key_val;       /* Value of the key item */
     };
 
     /* Context to pass the parms to functions to start mhd */

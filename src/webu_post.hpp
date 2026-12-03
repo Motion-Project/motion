@@ -47,16 +47,13 @@
             cls_webu_ans    *webua;
 
             std::string     post_cmd;
-            int             post_sz;        /* The number of entries in the post info */
-            ctx_key         *post_info;     /* Structure of the entries provided from the post data */
+            std::vector<ctx_key>        post_info;     /* Structure of the entries provided from the post data */
             struct MHD_PostProcessor    *post_processor; /* Processor for handling Post method connections */
             std::vector<ctx_ra_item>    ra_list;   /* Restart or Apply configuration changes vector*/
 
             void cam_add();
             void cam_delete();
             void parse_cmd();
-            void iterate_post_append(int indx, const char *data, size_t datasz);
-            void iterate_post_new(const char *key, const char *data, size_t datasz);
             void process_actions();
             void action_pause_schedule();
             void action_user();

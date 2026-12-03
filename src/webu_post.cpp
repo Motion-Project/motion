@@ -148,17 +148,17 @@ void cls_webu_post::parse_cmd()
     webua->camindx = -1;
     webua->device_id = -1;
 
-    for (indx = 0; indx < post_sz; indx++) {
-        if (mystreq(post_info[indx].key_nm, "command")) {
+    for (indx = 0; indx < post_info.size(); indx++) {
+        if (post_info[indx].key_nm == "command") {
             post_cmd = post_info[indx].key_val;
         }
-        if (mystreq(post_info[indx].key_nm, "camid")) {
-            webua->device_id = atoi(post_info[indx].key_val);
+        if (post_info[indx].key_nm == "camid") {
+            webua->device_id = mtoi(post_info[indx].key_val);
         }
 
         MOTION_LOG(DBG, NO_ERRNO ,_("key: %s  value: %s")
-            , post_info[indx].key_nm
-            , post_info[indx].key_val
+            , post_info[indx].key_nm.c_str()
+            , post_info[indx].key_val.c_str()
         );
     }
 
@@ -462,9 +462,10 @@ void cls_webu_post::action_user()
             if ((webu->portnbr == app->cfg->webcontrol_port) ||
                 (webu->portnbr == cam->cfg->webcontrol_port)) {
                 cam->action_user[0] = '\0';
-                for (indx2 = 0; indx2 < post_sz; indx2++) {
-                    if (mystreq(post_info[indx2].key_nm, "user")) {
-                        tmp = std::string(post_info[indx2].key_val);
+                tmp="";
+                for (indx2 = 0; indx2<post_info.size(); indx2++) {
+                    if (post_info[indx2].key_nm == "user") {
+                        tmp = post_info[indx2].key_val;
                     }
                 }
                 for (indx2 = 0; indx2<(int)tmp.length(); indx2++) {
@@ -485,9 +486,10 @@ void cls_webu_post::action_user()
         (webu->portnbr == webua->cam->cfg->webcontrol_port)) {
         cam = webu->cam_list[webua->camindx];
         cam->action_user[0] = '\0';
-        for (indx2 = 0; indx2 < post_sz; indx2++) {
-            if (mystreq(post_info[indx2].key_nm, "user")) {
-                tmp = std::string(post_info[indx2].key_val);
+        tmp="";
+        for (indx2=0; indx2< post_info.size(); indx2++) {
+            if (post_info[indx2].key_nm =="user") {
+                tmp = post_info[indx2].key_val;
             }
         }
         for (indx2 = 0; indx2<(int)tmp.length(); indx2++) {
@@ -905,9 +907,9 @@ void cls_webu_post::config()
 
     config_ra_reset();
     pnm = "";
-    for (indx = 0; indx < post_sz; indx++) {
-        if (mystrne(post_info[indx].key_nm, "command") &&
-            mystrne(post_info[indx].key_nm, "camid")) {
+    for (indx = 0; indx<post_info.size(); indx++) {
+        if ((post_info[indx].key_nm != "command") &&
+            (post_info[indx].key_nm != "camid")) {
             pnm = post_info[indx].key_nm;
             pval = post_info[indx].key_val;
 
@@ -1076,78 +1078,43 @@ void cls_webu_post::process_actions()
 
 }
 
-/*Append more data on to an existing entry in the post info structure */
-void cls_webu_post::iterate_post_append(int indx
-        , const char *data, size_t datasz)
-{
-    post_info[indx].key_val = (char*)realloc(
-        post_info[indx].key_val
-        , post_info[indx].key_sz + datasz + 1);
-
-    memset(post_info[indx].key_val +
-        post_info[indx].key_sz, 0, datasz + 1);
-
-    if (datasz > 0) {
-        memcpy(post_info[indx].key_val +
-            post_info[indx].key_sz, data, datasz);
-    }
-
-    post_info[indx].key_sz += datasz;
-    MOTION_LOG(DBG, NO_ERRNO
-        ,_("Index: %d Key: >%s< val: >%s< ")
-        , indx, post_info[indx].key_nm, post_info[indx].key_val);
-}
-
-/*Create new entry in the post info structure */
-void cls_webu_post::iterate_post_new(const char *key
-        , const char *data, size_t datasz)
-{
-    int retcd;
-
-    post_sz++;
-    if (post_sz == 1) {
-        post_info = (ctx_key *)malloc(sizeof(ctx_key));
-    } else {
-        post_info = (ctx_key *)realloc(post_info
-            , (uint)post_sz * sizeof(ctx_key));
-    }
-
-    post_info[post_sz-1].key_nm = (char*)malloc(strlen(key)+1);
-    retcd = snprintf(post_info[post_sz-1].key_nm, strlen(key)+1, "%s", key);
-
-    post_info[post_sz-1].key_val = (char*)malloc(datasz+1);
-    memset(post_info[post_sz-1].key_val,0,datasz+1);
-    if (datasz > 0) {
-        memcpy(post_info[post_sz-1].key_val, data, datasz);
-    }
-
-    post_info[post_sz-1].key_sz = datasz;
-
-    MOTION_LOG(DBG, NO_ERRNO
-        ,_("Indx: %d Key: >%s< val: >%s< ")
-        , post_sz-1
-        , post_info[post_sz-1].key_nm
-        , post_info[post_sz-1].key_val);
-
-    if (retcd < 0) {
-        MOTION_LOG(INF, NO_ERRNO, _("Error processing post data"));
-    }
-}
-
 mhdrslt cls_webu_post::iterate_post (const char *key, const char *data, size_t datasz)
 {
     int indx;
+    std::string newstr;
+    ctx_key tmpkey;
 
-    for (indx=0; indx < post_sz; indx++) {
-        if (mystreq(post_info[indx].key_nm, key)) {
-            break;
+    newstr = "";
+    for (indx=0;indx<datasz;indx++) {
+        if (data[indx] == 0x0A) {
+            newstr += "\\n";
+        } else if (((unsigned char)data[indx] != 0x7F) &&
+            ((unsigned char)data[indx] > 0x1F)) {
+            newstr += data[indx];
         }
     }
-    if (indx < post_sz) {
-        iterate_post_append(indx, data, datasz);
-    } else {
-        iterate_post_new(key, data, datasz);
+
+    for (indx=0; indx<post_info.size(); indx++) {
+        if (post_info[indx].key_nm  == key) {
+            post_info[indx].key_val += newstr;
+            MOTION_LOG(DBG, NO_ERRNO
+                ,_("Adding to Indx: %d Key: >%s< val: >%s< ")
+                , indx
+                , post_info[indx].key_nm.c_str()
+                , post_info[indx].key_val.c_str());
+            return MHD_YES;
+        }
     }
+
+    tmpkey.key_nm = key;
+    tmpkey.key_val = newstr;
+    post_info.push_back(tmpkey);
+
+    MOTION_LOG(DBG, NO_ERRNO
+        ,_("Indx: %d Key: >%s< val: >%s< ")
+        , post_info.size()
+        , tmpkey.key_nm.c_str()
+        , tmpkey.key_val.c_str());
 
     return MHD_YES;
 }
@@ -1193,22 +1160,13 @@ cls_webu_post::cls_webu_post(cls_webu_ans *p_webua)
     webua  = p_webua;
 
     post_processor  = nullptr;
-    post_info   = nullptr;
-    post_sz     = 0;
+    post_info.clear();
 
 }
 
 cls_webu_post::~cls_webu_post()
 {
-    int indx;
-
     if (post_processor != nullptr) {
         MHD_destroy_post_processor (post_processor);
     }
-
-    for (indx = 0; indx<post_sz; indx++) {
-        myfree(post_info[indx].key_nm);
-        myfree(post_info[indx].key_val);
-    }
-    myfree(post_info);
 }
