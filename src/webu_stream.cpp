@@ -602,7 +602,6 @@ mhdrslt cls_webu_stream::stream_static()
 {
     mhdrslt retcd;
     struct MHD_Response *response;
-    char resp_head[20];
     int indx;
 
     if (resp_used == 0) {
@@ -611,7 +610,7 @@ mhdrslt cls_webu_stream::stream_static()
     }
 
     response = MHD_create_response_from_buffer (
-            resp_size,(void *)resp_image
+            resp_used,(void *)resp_image
             , MHD_RESPMEM_MUST_COPY);
     if (response == NULL) {
         MOTION_LOG(ERR, NO_ERRNO, _("Invalid response"));
@@ -627,8 +626,6 @@ mhdrslt cls_webu_stream::stream_static()
     }
 
     MHD_add_response_header (response, MHD_HTTP_HEADER_CONTENT_TYPE, "image/jpeg");
-    snprintf(resp_head, 20, "%9ld\r\n\r\n",(long)resp_used);
-    MHD_add_response_header (response, MHD_HTTP_HEADER_CONTENT_LENGTH, resp_head);
 
     retcd = MHD_queue_response (webua->connection, MHD_HTTP_OK, response);
     MHD_destroy_response (response);
