@@ -820,7 +820,7 @@ void cls_webu_post::config_ra_process()
                 app->snd_list[ra_list[indx].comp_indx]->restart = true;
                 MOTION_LOG(DBG, NO_ERRNO
                     ,_("Restart request for sound %d")
-                    , webu->cam_list[ra_list[indx].comp_indx]->cfg->device_id);
+                    , app->snd_list[ra_list[indx].comp_indx]->cfg->device_id);
             } else if (ra_list[indx].apply == true) {
                 app->snd_list[ra_list[indx].comp_indx]->conf_chg = true;
                 MOTION_LOG(DBG, NO_ERRNO,_("Apply change for sound"));
