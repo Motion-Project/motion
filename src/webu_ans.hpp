@@ -49,7 +49,7 @@
             bool            gzip_encode;    /* Bool for whether to gzip response */
             bool            is_admin;       /* Is the authenticated user a admin*/
 
-            void mhd_send();
+            void mhd_send(unsigned int status = MHD_HTTP_OK);
             void bad_request();
             bool valid_request();
 

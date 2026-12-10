@@ -51,7 +51,7 @@ mhdrslt webup_iterate_post (void *ptr, enum MHD_ValueKind kind
 /* Process the add camera action */
 void cls_webu_post::cam_add()
 {
-    int indx, maxcnt;
+    int indx;
 
     for (indx=0;indx<webu->wb_actions->params_cnt;indx++) {
         if (webu->wb_actions->params_array[indx].param_name == "camera_add") {
@@ -70,30 +70,14 @@ void cls_webu_post::cam_add()
     }
 
     MOTION_LOG(INF, NO_ERRNO,_("Adding camera."));
-
-    maxcnt = 100;
-
     app->cam_add = true;
-    indx = 0;
-    while ((app->cam_add == true) && (indx < maxcnt)) {
-        SLEEP(0, 50000000)
-        indx++;
-    }
-
-    if (indx == maxcnt) {
-        app->cam_add = false;
-        MOTION_LOG(ERR, NO_ERRNO,_("Error adding camera.  Timed out"));
-        return;
-    }
-
-    MOTION_LOG(INF, NO_ERRNO,_("New camera added."));
 
 }
 
 /* Process the delete camera action */
 void cls_webu_post::cam_delete()
 {
-    int indx, maxcnt;
+    int indx;
 
     for (indx=0;indx<webu->wb_actions->params_cnt;indx++) {
         if (webu->wb_actions->params_array[indx].param_name == "camera_delete") {
@@ -111,32 +95,25 @@ void cls_webu_post::cam_delete()
         return;
     }
 
-    MOTION_LOG(INF, NO_ERRNO,_("Deleting camera."));
-    app->cam_delete = -1;
-    for (indx=0;indx<app->cam_cnt;indx++) {
-        if (app->cam_list[indx] == webu->cam_list[webua->camindx]) {
-            app->cam_delete = indx;
-        }
-    }
-    if (app->cam_delete == -1) {
+    if (webua->camindx < 0) {
         MOTION_LOG(INF, NO_ERRNO,_("Unable to determine camera to delete."));
         return;
     }
 
-    maxcnt = 100;
-    indx = 0;
-    while ((app->cam_delete != -1) && (indx < maxcnt)) {
-        SLEEP(0, 50000000)
-        indx++;
+    for (indx=0;indx<app->cam_cnt;indx++) {
+        if (app->cam_list[indx] == webua->cam) {
+            break;
+        }
     }
-    if (indx == maxcnt) {
-        MOTION_LOG(ERR, NO_ERRNO
-            ,_("Error stopping camera.  Timed out shutting down"));
-        app->cam_delete = -1;
+    if (indx == app->cam_cnt) {
+        MOTION_LOG(INF, NO_ERRNO,_("Unable to determine camera to delete."));
         return;
     }
+
+    MOTION_LOG(INF, NO_ERRNO,_("Deleting camera."));
     webua->cam = nullptr;
     webua->camindx = -1;
+    app->cam_delete = indx;
 }
 
 /* Get the command, device_id and camera index from the post data */
@@ -998,18 +975,23 @@ void cls_webu_post::ptz()
 }
 
 /* Process the actions from the webcontrol that the user requested */
-void cls_webu_post::process_actions()
+unsigned int cls_webu_post::process_actions()
 {
     if (webua->is_admin == false) {
         MOTION_LOG(NTC, NO_ERRNO
             ,_("Actions not permitted for user"));
-        return;
+        return MHD_HTTP_OK;
+    }
+
+    if ((app->cam_add == true) || (app->cam_delete != -1)) {
+        MOTION_LOG(INF, NO_ERRNO, _("Camera action already in progress"));
+        return MHD_HTTP_SERVICE_UNAVAILABLE;
     }
 
     parse_cmd();
 
     if ((post_cmd == "") || (webua->device_id == -1)) {
-        return;
+        return MHD_HTTP_OK;
     }
 
     if (post_cmd == "eventend") {
@@ -1076,6 +1058,10 @@ void cls_webu_post::process_actions()
             , post_cmd.c_str(), webua->camindx);
     }
 
+    if ((app->cam_add == true) || (app->cam_delete != -1)) {
+        return MHD_HTTP_ACCEPTED;
+    }
+    return MHD_HTTP_OK;
 }
 
 mhdrslt cls_webu_post::iterate_post (const char *key, const char *data, size_t datasz)
@@ -1131,23 +1117,52 @@ mhdrslt cls_webu_post::processor_init()
 
 mhdrslt cls_webu_post::processor_start(const char *upload_data, size_t *upload_data_size)
 {
-     mhdrslt    retcd;
+    mhdrslt retcd;
+    unsigned int status;
+    int indx, maxcnt;
 
     if (*upload_data_size != 0) {
         retcd = MHD_post_process (post_processor, upload_data, *upload_data_size);
         *upload_data_size = 0;
     } else {
         pthread_mutex_lock(&app->mutex_post);
-            process_actions();
+            status = process_actions();
         pthread_mutex_unlock(&app->mutex_post);
-        webua->resp_page =
-            "<!DOCTYPE html>\n"
-            "<html>\n"
-            "<body>\n"
-            "<p>OK</p>\n"
-            "</body>\n"
-            "</html>\n";
-        webua->mhd_send();
+
+        /* The main loop adds or deletes the camera.  Wait for it without
+           mutex_post, since the main loop and other requests need it.
+           Stopping a camera and its all camera thread can each take
+           watchdog_tmo + watchdog_kill seconds, closing its webcontrol 5. */
+        if (status == MHD_HTTP_ACCEPTED) {
+            maxcnt = 20 * (10 + 2 * (app->cfg->watchdog_tmo +
+                app->cfg->watchdog_kill));
+            for (indx=0; indx<maxcnt; indx++) {
+                if ((app->cam_add == false) && (app->cam_delete == -1)) {
+                    status = MHD_HTTP_OK;
+                    break;
+                }
+                SLEEP(0, 50000000)
+            }
+            if (status == MHD_HTTP_ACCEPTED) {
+                MOTION_LOG(NTC, NO_ERRNO,_("Camera action still in progress."));
+            }
+        }
+
+        if (status == MHD_HTTP_OK) {
+            webua->resp_page =
+                "<!DOCTYPE html>\n"
+                "<html>\n"
+                "<body>\n"
+                "<p>OK</p>\n"
+                "</body>\n"
+                "</html>\n";
+        } else {
+            webua->resp_type = WEBUI_RESP_TEXT;
+            webua->resp_page = (status == MHD_HTTP_ACCEPTED)
+                ? _("Camera action is still in progress.")
+                : _("Camera action already in progress. Try again.");
+        }
+        webua->mhd_send(status);
         retcd = MHD_YES;
     }
     return retcd;

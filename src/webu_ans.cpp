@@ -713,7 +713,7 @@ void cls_webu_ans::gzip_deflate()
 }
 
 /* Send the response that we created back to the user.  */
-void cls_webu_ans::mhd_send()
+void cls_webu_ans::mhd_send(unsigned int status)
 {
     mhdrslt retcd;
     struct MHD_Response *response;
@@ -764,7 +764,7 @@ void cls_webu_ans::mhd_send()
         MHD_add_response_header (response, MHD_HTTP_HEADER_CONTENT_ENCODING, "gzip");
     }
 
-    retcd = MHD_queue_response (connection, MHD_HTTP_OK, response);
+    retcd = MHD_queue_response (connection, status, response);
     MHD_destroy_response (response);
 
     if (retcd == MHD_NO) {

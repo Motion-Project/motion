@@ -54,7 +54,7 @@
             void cam_add();
             void cam_delete();
             void parse_cmd();
-            void process_actions();
+            unsigned int process_actions();
             void action_pause_schedule();
             void action_user();
             void write_config();
