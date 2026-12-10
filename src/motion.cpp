@@ -430,11 +430,13 @@ void cls_motapp::check_restart()
 
     if (dbse->restart == true) {
         MOTION_LOG(NTC, NO_ERRNO, _("Restarting database"));
+        dbse->handler_shutdown();
         pthread_mutex_lock(&dbse->mutex_dbse);
             dbse->shutdown();
             cfg->config_copy(conf_src, PARM_CAT_15);
             dbse->startup();
         pthread_mutex_unlock(&dbse->mutex_dbse);
+        dbse->handler_startup();
         dbse->restart = false;
         MOTION_LOG(NTC, NO_ERRNO, _("Restarted database"));
     }

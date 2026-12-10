@@ -98,6 +98,8 @@ class cls_dbse {
         bool            handler_running;
         pthread_t       handler_thread;
         void            handler();
+        void handler_startup();
+        void handler_shutdown();
 
     private:
         #ifdef HAVE_SQLITE3DB
@@ -140,8 +142,6 @@ class cls_dbse {
         vec_files           filelist;
         ctx_file_item       file_item;
 
-        void handler_startup();
-        void handler_shutdown();
         void timing();
         bool check_exit();
         void dbse_clean();
