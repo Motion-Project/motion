@@ -454,15 +454,18 @@ void cls_webu::startup() {
     int indx;
     wb_daemon = nullptr;
     finish = false;
+    shutdown_in_progress = false;
     wb_clients.clear();
+    cnct_cnt = 0;
+    cam_list.clear();
+    cam_cnt = 0;
+    portnbr = cfg->webcontrol_port;
 
     memset(wb_digest_rand, 0, sizeof(wb_digest_rand));
 
     if (cfg->webcontrol_port == 0 ) {
         return;
     }
-
-    portnbr = cfg->webcontrol_port;
 
     MOTION_LOG(NTC, NO_ERRNO
         , _("Starting webcontrol on port %d"),portnbr);
@@ -475,11 +478,6 @@ void cls_webu::startup() {
     randnbr = (unsigned int)(42000000.0 * rand() / (RAND_MAX + 1.0));
     snprintf(wb_digest_rand, sizeof(wb_digest_rand),"%d",randnbr);
 
-    start_daemon();
-
-    cnct_cnt = 0;
-
-    cam_cnt = 0;
     for (indx=0;indx<app->cam_cnt;indx++) {
         if ((app->cam_list[indx]->cfg->webcontrol_port == cfg->webcontrol_port) ||
             (cfg == app->cfg)) {
@@ -488,6 +486,7 @@ void cls_webu::startup() {
         }
     }
 
+    start_daemon();
 }
 
 void cls_webu::shutdown()

@@ -721,25 +721,26 @@ void cls_motapp::camera_add()
 
 }
 
-/* Check for whether to delete a new cam */
+/* Check for whether to delete a cam */
 void cls_motapp::camera_delete()
 {
     cls_camera  *cam;
     cls_webu    *webu;
-    int indx, indx2, chk_indx;
+    int indx;
+    const int delete_indx = cam_delete;
 
-    if (cam_delete < 0) {
+    if (delete_indx < 0) {
         return;
     }
 
-    if ((cam_delete >= cam_cnt) || (cam_cnt == 0)) {
+    if (delete_indx >= cam_cnt) {
         MOTION_LOG(NTC, NO_ERRNO
-            , _("Invalid camera specified for deletion. %d"), cam_delete);
+            , _("Invalid camera specified for deletion. %d"), delete_indx);
         cam_delete = -1;
         return;
     }
 
-    cam = cam_list[cam_delete];
+    cam = cam_list[delete_indx];
 
     MOTION_LOG(NTC, NO_ERRNO, _("Stopping %s device_id %d")
         , cam->cfg->device_name.c_str(), cam->cfg->device_id);
@@ -754,49 +755,52 @@ void cls_motapp::camera_delete()
         return;
     }
     MOTION_LOG(NTC, NO_ERRNO,_("Camera stopped"));
-    /* Reverse sequence so we can remove elements*/
-    for (indx = webu_cnt-1; indx >=0; indx--) {
-        webu = webu_list[indx];
-        if ((cam->cfg->webcontrol_port == webu->cfg->webcontrol_port) ||
-            (webu->cfg == cfg)) {
-            chk_indx = -1;
-            for (indx2 = 0; indx2 < webu->cam_cnt; indx2++) {
-                if (webu->cam_list[indx2] == cam) {
-                    chk_indx = indx2;
-                }
-            }
-            if (chk_indx != -1) {
-                pthread_mutex_lock(&webu->mutex_camlst);
-                    mydelete(webu->cam_list[chk_indx]);
-                    webu->cam_list.erase(cam_list.begin() + chk_indx);
-                    webu->cam_cnt--;
-                pthread_mutex_unlock(&webu->mutex_camlst);
-            }
-            if (webu->cam_cnt == 0) {
-                webu->shutdown();
-                mydelete(webu);
-                webu_list.erase(webu_list.begin() + indx);
-                webu_cnt--;
-            } else {
-                if (webu->cfg == cam->cfg) {
-                    /*The cfg used was is the cam being deleted so we need
-                    to pick a different cfg for webcontrol.  Just use the
-                    first camera at index 0.*/
-                    webu->cfg = webu->cam_list[0]->cfg;
-                    webu->shutdown();
-                    webu->startup();
-                }
-                webu->allcam->reset = true;
-            }
+
+    /* Close the webcontrol that uses the config of the camera.  Not under
+       mutex_post, since its open requests can need that mutex to finish. */
+    for (indx = 0; indx < webu_cnt; indx++) {
+        if (webu_list[indx]->cfg == cam->cfg) {
+            webu_list[indx]->shutdown();
         }
     }
 
+    /* Requests that read the camera lists hold mutex_post */
+    pthread_mutex_lock(&mutex_post);
+
+    /* Remove the camera from the app list before rebuilding any webcontrol list. */
     pthread_mutex_lock(&mutex_camlst);
-        mydelete(cam_list[cam_delete]);
-        cam_list.erase(cam_list.begin() + cam_delete);
+        cam_list.erase(cam_list.begin() + delete_indx);
         cam_cnt--;
     pthread_mutex_unlock(&mutex_camlst);
 
+    /* Reverse sequence so we can remove elements*/
+    for (indx = webu_cnt-1; indx >=0; indx--) {
+        webu = webu_list[indx];
+        pthread_mutex_lock(&webu->mutex_camlst);
+        auto cam_it = std::find(webu->cam_list.begin(), webu->cam_list.end(), cam);
+        if (cam_it != webu->cam_list.end()) {
+            webu->cam_list.erase(cam_it);
+            webu->cam_cnt--;
+            if (webu->allcam != nullptr) {
+                webu->allcam->reset = true;
+            }
+        }
+        pthread_mutex_unlock(&webu->mutex_camlst);
+
+        if ((webu->cam_cnt == 0) && (webu->cfg == cam->cfg)) {
+            mydelete(webu);
+            webu_list.erase(webu_list.begin() + indx);
+            webu_cnt--;
+        } else if (webu->cfg == cam->cfg) {
+            webu->cfg = webu->cam_list[0]->cfg;
+            webu->conf_src = webu->cam_list[0]->conf_src;
+            webu->startup();
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_post);
+
+    mydelete(cam);
     cam_delete = -1;
 
 }

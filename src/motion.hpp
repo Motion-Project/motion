@@ -57,6 +57,7 @@
 #include <regex.h>
 #include <dirent.h>
 #include <algorithm>
+#include <atomic>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <thread>
@@ -249,8 +250,8 @@ class cls_motapp {
         std::vector<cls_webu*>      webu_list;
 
         bool    reload_all;
-        bool    cam_add;
-        int     cam_delete;
+        std::atomic<bool> cam_add;
+        std::atomic<int> cam_delete;
         int     cam_cnt;
         int     snd_cnt;
         int     webu_cnt;
