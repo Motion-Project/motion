@@ -897,6 +897,7 @@ void cls_allcam::handler()
     mythreadname_set("ac", webuindx, "");
 
     while (handler_stop == false) {
+        pthread_mutex_lock(&webu->mutex_camlst);
         if ((stream.norm.all_cnct > 0) &&
             (stream.norm.consumed == true)) {
             getimg(&stream.norm,"norm");
@@ -917,6 +918,7 @@ void cls_allcam::handler()
             (stream.secondary.consumed == true)) {
             getimg(&stream.secondary,"secondary");
         }
+        pthread_mutex_unlock(&webu->mutex_camlst);
         timing();
     }
 

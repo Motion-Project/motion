@@ -969,26 +969,16 @@ mhdrslt cls_webu_ans::answer_main(struct MHD_Connection *p_connection
 void cls_webu_ans::deinit_counter()
 {
     ctx_stream_data *strm;
-    cls_camera *p_cam;
-    int indx, cam_max, cam_min;
 
-    if (cnct_type < WEBUI_CNCT_JPG_MIN) {
+    if ((cnct_type < WEBUI_CNCT_JPG_MIN) || (device_id < 0)) {
         return;
     }
 
-    if (device_id == 0) {
-        cam_min = 0;
-        cam_max = webu->cam_cnt;
-    } else if ((device_id > 0) && (camindx >= 0)) {
-        cam_min = camindx;
-        cam_max = cam_min +1;
-    } else {
-        cam_min = 1;
-        cam_max = 0;
-    }
-
-    for (indx=cam_min; indx<cam_max; indx++) {
-        p_cam = webu->cam_list[indx];
+    pthread_mutex_lock(&webu->mutex_camlst);
+    for (cls_camera *p_cam : webu->cam_list) {
+        if ((device_id > 0) && (p_cam != cam)) {
+            continue;
+        }
         pthread_mutex_lock(&p_cam->stream.mutex);
             if ((cnct_type == WEBUI_CNCT_JPG_FULL) ||
                 (cnct_type == WEBUI_CNCT_TS_FULL)) {
@@ -1059,6 +1049,7 @@ void cls_webu_ans::deinit_counter()
             }
         pthread_mutex_unlock(&webu->allcam->stream.mutex);
     }
+    pthread_mutex_unlock(&webu->mutex_camlst);
 }
 
 cls_webu_ans::cls_webu_ans(cls_webu *p_webu, const char *uri)
