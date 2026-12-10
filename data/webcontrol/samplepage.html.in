@@ -406,28 +406,35 @@
       var camid, ans;
       var pl10n = pData["l10n"];
 
-      camid = assign_camid();
+      camid = document.getElementById('actiondrop').value;
 
       if (actval == 'camera_delete') {
         ans = confirm(pl10n["deletecamera"]+" " + camid);
         if (ans == false) {
           return;
         }
+        document.getElementById('cfgpic').src = '';
       }
 
       xmlhttp.onreadystatechange = function() {
         if (this.readyState == 4 && this.status == 200) {
           pData = JSON.parse(this.responseText);
           gIndxCam = -1;
-          assign_config_nav();
+          assign_config();
           assign_cams();
+          assign_actions_drop();
+          document.getElementById('cfgpic').src = '';
         }
       };
       request.onreadystatechange = function() {
-        if (this.readyState == 4 && this.status == 200) {
+        if (this.readyState != 4) {
+          return;
+        }
+        if (this.status == 200) {
           xmlhttp.open('GET', pHostFull+'/0/config.json');
           xmlhttp.send();
-
+        } else if (this.status == 202 || this.status == 503) {
+          alert(this.responseText);
         }
       };
       formData.append('command', actval);
@@ -640,19 +647,18 @@
       html_act += pl10n["saveconfig"]+"</td>\n";
       html_act += "</tr>";
 
+      html_act += "<tr><td>"+build_nbsp(4)+"</td></tr>\n";
+      html_act += "<tr>";
+      html_act += "<td>"+build_nbsp(4)+"</td>";
+      html_act += "<td><button class=cls_samebtn onclick=\"send_reload(";
       if (camid == 0) {
-        html_act += "<tr><td>"+build_nbsp(4)+"</td></tr>\n";
-        html_act += "<tr>";
-        html_act += "<td>"+build_nbsp(4)+"</td>";
-        html_act += "<td><button class=cls_samebtn onclick=\"send_action(";
         html_act += "'camera_add');\">";
         html_act += pl10n["addcamera"]+"</td>\n";
-        html_act += "<td>"+build_nbsp(4)+"</td>";
-        html_act += "<td><button class=cls_samebtn onclick=\"send_action(";
+      } else {
         html_act += "'camera_delete');\">";
         html_act += pl10n["deletecamera"]+"</td>\n";
-        html_act += "</tr>";
       }
+      html_act += "</tr>";
 
       html_act += "<tr><td>"+build_nbsp(4)+"</td></tr>\n";
       html_act += "<tr>";
