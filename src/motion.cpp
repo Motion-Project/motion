@@ -648,6 +648,11 @@ void cls_motapp::deinit()
 {
     int indx;
 
+    for (indx = 0; indx < webu_cnt;indx++) {
+        webu_list[indx]->shutdown();
+        mydelete(webu_list[indx]);
+    }
+
     av_deinit();
     pid_remove();
 
@@ -659,11 +664,6 @@ void cls_motapp::deinit()
     for (indx = 0; indx < snd_cnt;indx++) {
         snd_list[indx]->handler_shutdown();
         mydelete(snd_list[indx]);
-    }
-
-    for (indx = 0; indx < webu_cnt;indx++) {
-        webu_list[indx]->shutdown();
-        mydelete(webu_list[indx]);
     }
 
     dbse->shutdown();
