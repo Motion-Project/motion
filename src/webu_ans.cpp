@@ -418,9 +418,8 @@ mhdrslt cls_webu_ans::failauth_check()
                     std::to_string(it->userid_fail_nbr) + " " +  clientip;
                 /* Since we are not logged in yet, the cam is still nullptr.  */
                 if ((app->cam_cnt == 0) && (app->snd_cnt == 0)) {
-                    /* Should not be possible.  Config should have already done this */
-                    app->conf_src->camera_add("", false);
-                    util_exec_command(app->cam_list[0], tmp.c_str(), nullptr);
+                    /* All cameras can be deleted from the webcontrol */
+                    util_exec_base(app, tmp);
                 } else if (app->cam_cnt > 0) {
                     util_exec_command(app->cam_list[0], tmp.c_str(), nullptr);
                 } else {
