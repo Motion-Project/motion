@@ -255,7 +255,7 @@
             std::unordered_map<PARM_PCAT, int> depr_pmap;
 
             void params_load();
-            void params_load_listcam();
+            void params_load_camera(cls_camera *dev);
             void params_load_listsnd();
             void params_load_listitm(cls_config *cfgs, ctx_params *prma, ctx_params *prmd);
             void params_load_dpritm(cls_config *cfgs, ctx_params *prmd, PARM_PCAT pcat);

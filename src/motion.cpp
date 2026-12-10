@@ -689,13 +689,33 @@ void cls_motapp::deinit()
 /* Check for whether to add a new cam */
 void cls_motapp::camera_add()
 {
+    cls_webu *webu;
+
     if (cam_add == false) {
         return;
     }
 
+    /* Requests that read the camera lists hold mutex_post */
+    pthread_mutex_lock(&mutex_post);
+
     pthread_mutex_lock(&mutex_camlst);
         cfg->camera_add("", false);
     pthread_mutex_unlock(&mutex_camlst);
+
+    for (int indx = 0; indx < webu_cnt; indx++) {
+        webu = webu_list[indx];
+        if (webu->cfg == cfg) {
+            pthread_mutex_lock(&webu->mutex_camlst);
+                webu->cam_list.push_back(cam_list.back());
+                webu->cam_cnt++;
+                if (webu->allcam != nullptr) {
+                    webu->allcam->reset = true;
+                }
+            pthread_mutex_unlock(&webu->mutex_camlst);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_post);
 
     cam_add = false;
 

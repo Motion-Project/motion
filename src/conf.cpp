@@ -3850,43 +3850,38 @@ void cls_config::params_load_listitm(cls_config *cfgs, ctx_params *prma,ctx_para
     prmd->params_cnt = (int)prmd->params_array.size();
 }
 
-void cls_config::params_load_listcam()
+void cls_config::params_load_camera(cls_camera *dev)
 {
-    int ica, icd, idev;
+    int ica, icd;
     ctx_params *prm_a, *prm_d;
-    cls_camera *dev;
 
-    for (idev=0; idev<app->cam_cnt; idev++) {
-        dev = app->cam_list[idev];
-        for (ica=0;ica<app->conf_src->params.size();ica++) {
-            prm_a = app->conf_src->params[ica];
-            prm_d = nullptr;
-            for (icd=0;icd<dev->conf_src->params.size();icd++) {
-                if (prm_a->params_pcat ==dev->conf_src->params[icd]->params_pcat) {
-                    prm_d = dev->conf_src->params[icd];
-                    break;
-                }
+    for (ica=0;ica<app->conf_src->params.size();ica++) {
+        prm_a = app->conf_src->params[ica];
+        prm_d = nullptr;
+        for (icd=0;icd<dev->conf_src->params.size();icd++) {
+            if (prm_a->params_pcat ==dev->conf_src->params[icd]->params_pcat) {
+                prm_d = dev->conf_src->params[icd];
+                break;
             }
-            if (prm_d == nullptr) {
-                prm_d = new ctx_params;
-                prm_d->app = app;
-                prm_d->params_desc = prm_a->params_desc;
-                prm_d->params_pcat = prm_a->params_pcat;
-                prm_d->params_changed = prm_a->params_changed;
-                prm_d->params_cnt = 0;
-                prm_d->params_array.clear();
-                dev->conf_src->params.push_back(prm_d);
-                dev->conf_src->pmap.insert(
-                    {prm_d->params_pcat
-                    ,dev->conf_src->params.size()-1});
-            }
-            params_load_listitm(dev->conf_src, prm_a, prm_d);
         }
-        dev->cfg->config_copy(dev->conf_src);
+        if (prm_d == nullptr) {
+            prm_d = new ctx_params;
+            prm_d->app = app;
+            prm_d->params_desc = prm_a->params_desc;
+            prm_d->params_pcat = prm_a->params_pcat;
+            prm_d->params_changed = prm_a->params_changed;
+            prm_d->params_cnt = 0;
+            prm_d->params_array.clear();
+            dev->conf_src->params.push_back(prm_d);
+            dev->conf_src->pmap.insert(
+                {prm_d->params_pcat
+                ,dev->conf_src->params.size()-1});
+        }
+        params_load_listitm(dev->conf_src, prm_a, prm_d);
     }
-
+    dev->cfg->config_copy(dev->conf_src);
 }
-/* ToDo:  Optimize code by consolidating with params_load_camlist*/
+/* ToDo:  Optimize code by consolidating with params_load_camera*/
 void cls_config::params_load_listsnd()
 {
     int ica, icd, idev;
@@ -4519,7 +4514,7 @@ void cls_config::camera_add(std::string fname, bool srcdir)
     }
 
     cam_cls->cfg = new cls_config(app);
-    cam_cls->cfg->config_copy(cam_cls->conf_src);
+    params_load_camera(cam_cls);
 
     app->cam_list.push_back(cam_cls);
     app->cam_cnt = (int)app->cam_list.size();
@@ -5389,13 +5384,13 @@ void cls_config::init()
 
     cmdline();
     app->conf_src->params_load();
-    app->conf_src->params_load_listcam();
-    app->conf_src->params_load_listsnd();
 
     for (indx=0; indx<app->cam_cnt; indx++) {
+        params_load_camera(app->cam_list[indx]);
         app->cam_list[indx]->threadnr = indx;
     }
 
+    app->conf_src->params_load_listsnd();
     for (indx=0; indx<app->snd_cnt; indx++) {
         app->snd_list[indx]->threadnr = (indx + app->cam_cnt);
     }
