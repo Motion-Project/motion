@@ -135,6 +135,11 @@ int cls_webu_ans::parseurl()
         return -1;
     }
 
+    /* A request target such as %00 decodes to an empty string */
+    if (url == "") {
+        return -1;
+    }
+
     if (url == "/") {
         return 0;
     }
