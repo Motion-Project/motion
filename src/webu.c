@@ -326,6 +326,20 @@ static void webu_parms_edit(struct webui_ctx *webui)
     }
 }
 
+/* Replace control characters in the decoded URL with "_".  Otherwise an encoded
+ * new line (%0A) could inject additional parameters when the config file is
+ * written, or forge log entries.
+ * iscntrl is used instead of !isprint so that UTF-8 text is preserved.
+ */
+static void sanitize_input(char *input)
+{
+    for (; *input != '\0'; input++) {
+        if (iscntrl((unsigned char)*input)) {
+            *input = '_';
+        }
+    }
+}
+
 static void webu_parseurl_parms(struct webui_ctx *webui, char *st_pos)
 {
 
@@ -475,6 +489,7 @@ static int webu_parseurl(struct webui_ctx *webui)
     }
 
     MHD_http_unescape(webui->url);
+    sanitize_input(webui->url);
 
     MOTION_LOG(DBG, TYPE_STREAM, NO_ERRNO, _("Decoded url: %s"),webui->url);
 
@@ -676,19 +691,6 @@ void webu_process_action(struct webui_ctx *webui)
     }
 }
 
-/* Replace non printable (control) characters with "_".  Otherwise a new line in a
- * value could inject additional parameters when the config file is written.
- * iscntrl is used instead of !isprint so that UTF-8 text is preserved.
- */
-static void sanitize_input(char *input)
-{
-    for (; *input != '\0'; input++) {
-        if (iscntrl((unsigned char)*input)) {
-            *input = '_';
-        }
-    }
-}
-
 static int webu_process_config_set(struct webui_ctx *webui)
 {
     /* Process the request to change the configuration parameters.  Used
@@ -732,8 +734,6 @@ static int webu_process_config_set(struct webui_ctx *webui)
      */
     if (config_params[indx].param_name != NULL) {
         if (strlen(webui->uri_parm1) > 0) {
-            sanitize_input(webui->uri_value1);
-
             /* This is legacy assumption on the pointers being sequential
              * We send in the original parm name so it will trigger the depreciated warnings
              * and perform any required transformations from old parm to new parm
