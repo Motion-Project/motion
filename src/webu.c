@@ -326,6 +326,20 @@ static void webu_parms_edit(struct webui_ctx *webui)
     }
 }
 
+/* Replace control characters in the decoded URL with "_".  Otherwise an encoded
+ * new line (%0A) could inject additional parameters when the config file is
+ * written, or forge log entries.
+ * iscntrl is used instead of !isprint so that UTF-8 text is preserved.
+ */
+static void sanitize_input(char *input)
+{
+    for (; *input != '\0'; input++) {
+        if (iscntrl((unsigned char)*input)) {
+            *input = '_';
+        }
+    }
+}
+
 static void webu_parseurl_parms(struct webui_ctx *webui, char *st_pos)
 {
 
@@ -475,6 +489,7 @@ static int webu_parseurl(struct webui_ctx *webui)
     }
 
     MHD_http_unescape(webui->url);
+    sanitize_input(webui->url);
 
     MOTION_LOG(DBG, TYPE_STREAM, NO_ERRNO, _("Decoded url: %s"),webui->url);
 
