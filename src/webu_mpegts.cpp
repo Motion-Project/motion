@@ -199,6 +199,15 @@ int cls_webu_mpegts::getimg()
         img_sz = webu->allcam->info.dst_sz;
         img_data = (unsigned char*) mymalloc((uint)img_sz);
         pthread_mutex_lock(&webua->webu->allcam->stream.mutex);
+            /*info.dst_sz and strm->img_data are swapped by the all camera
+              handler.  Both the size and the pointer must be read while
+              holding the mutex or the copy runs past a smaller, freshly
+              allocated buffer (or reads a freed one).*/
+            img_sz = webu->allcam->info.dst_sz;
+            if (img_data != nullptr) {
+                myfree(img_data);
+            }
+            img_data = (unsigned char*) mymalloc((uint)img_sz);
             if (strm->img_data == nullptr) {
                 memset(img_data, 0x00, (uint)img_sz);
             } else {

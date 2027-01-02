@@ -140,7 +140,14 @@ void cls_allcam::getimg(ctx_stream_data *strm_a, std::string imgtyp)
     u_char *dst_img, *src_img, *all_img;
     cls_camera *p_cam;
 
-    getsizes();
+    /*getsizes frees and re-allocates the shared composite stream buffers
+      (stream_free/stream_alloc).  Clients copy from those buffers while
+      holding stream.mutex, so the swap must hold the same mutex or the
+      clients use-after-free the jpg/img data.  getimg_src locks the
+      per-camera mutexes, so it stays outside this lock (no nesting).*/
+    pthread_mutex_lock(&stream.mutex);
+        getsizes();
+    pthread_mutex_unlock(&stream.mutex);
 
     a_y = 0;
     a_u = (info.src_w * info.src_h);
