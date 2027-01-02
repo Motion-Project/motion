@@ -216,6 +216,13 @@ void cls_webu_stream::mjpeg_all_img()
             "Content-type: image/jpeg\r\n"
             "Content-Length: %9d\r\n\r\n"
             ,strm->jpg_sz);
+        if ((uint)(header_len + strm->jpg_sz + 2) > resp_size) {
+            /*resp_image was sized from a previous all camera dimension
+              (all_buffer runs outside this mutex).  Skip this frame.  The
+              next iteration resizes resp_image via all_buffer.*/
+            pthread_mutex_unlock(&webua->webu->allcam->stream.mutex);
+            return;
+        }
         memcpy(resp_image, resp_head, (uint)header_len);
         memcpy(resp_image + header_len
             , strm->jpg_data
@@ -395,6 +402,12 @@ void cls_webu_stream::static_all_img()
 
     pthread_mutex_lock(&webua->webu->allcam->stream.mutex);
         if (strm->jpg_data == NULL) {
+            pthread_mutex_unlock(&webua->webu->allcam->stream.mutex);
+            return;
+        }
+        if ((uint)strm->jpg_sz > resp_size) {
+            /*resp_image was sized from a previous all camera dimension
+              (all_buffer runs outside this mutex).  Skip this frame.*/
             pthread_mutex_unlock(&webua->webu->allcam->stream.mutex);
             return;
         }

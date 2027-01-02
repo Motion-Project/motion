@@ -2016,6 +2016,17 @@ int cls_netcam::open_context()
     }
 
     if (high_resolution) {
+        if ((first_image == false) &&
+            ((imgsize.width  != codec_context->width) ||
+             (imgsize.height != codec_context->height))) {
+            /*Camera dimensions changed on reconnect.  The camera thread
+              sized every buffer (image ring, alg, draw) for the previous
+              dimensions.  Signal the camera to re-init, matching the
+              sibling guard in cls_camera::cam_next and the restart that
+              release-4.7.1 performed when camera dimensions changed.*/
+            cam->device_status = STATUS_CLOSED;
+            cam->restart = true;
+        }
         imgsize.width = codec_context->width;
         imgsize.height = codec_context->height;
         cam->imgs.width_high = imgsize.width;
@@ -2046,6 +2057,15 @@ int cls_netcam::open_context()
             cam->imgs.motionsize = (wd * ht);
             imgsize.width = wd;
             imgsize.height = ht;
+            /*Camera dimensions changed on reconnect.  The camera thread
+              sized every buffer (image ring, alg, draw) for the previous
+              dimensions.  Signal the camera to re-init, matching the
+              sibling guard in cls_camera::cam_next and the restart that
+              release-4.7.1 performed when camera dimensions changed.*/
+            if (first_image == false) {
+                cam->device_status = STATUS_CLOSED;
+                cam->restart = true;
+            }
         }
     }
 

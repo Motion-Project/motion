@@ -51,6 +51,14 @@ void cls_webu_file::movies() {
         return;
     }
 
+    /*camid 0 means "all cameras" and webua->cam is null.  The movies file
+      download is a single camera context.  This matches the sibling
+      handling in webu_json::movies where cam null is handled explicitly*/
+    if (webua->cam == nullptr) {
+        webua->bad_request();
+        return;
+    }
+
     for (indx=0;indx<webu->wb_actions->params_cnt;indx++) {
         if (webu->wb_actions->params_array[indx].param_name == "movies") {
             if (webu->wb_actions->params_array[indx].param_value == "off") {

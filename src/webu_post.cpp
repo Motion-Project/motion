@@ -112,6 +112,13 @@ void cls_webu_post::cam_delete()
     }
 
     MOTION_LOG(INF, NO_ERRNO,_("Deleting camera."));
+    /*camid 0 means "all cameras" and camindx is -1 here.  Deleting a
+      camera is a single camera context.  cam_list[-1] would read out
+      of bounds (matches the sibling guard in ptz()).*/
+    if (webua->camindx == -1) {
+        MOTION_LOG(ERR, NO_ERRNO,_("Unable to determine camera to delete."));
+        return;
+    }
     app->cam_delete = -1;
     for (indx=0;indx<app->cam_cnt;indx++) {
         if (app->cam_list[indx] == webu->cam_list[webua->camindx]) {

@@ -749,8 +749,12 @@ void cls_motapp::camera_delete()
             }
             if (chk_indx != -1) {
                 pthread_mutex_lock(&webu->mutex_camlst);
-                    mydelete(webu->cam_list[chk_indx]);
-                    webu->cam_list.erase(cam_list.begin() + chk_indx);
+                    /*Only fix up the webu list here.  The camera object is
+                      freed exactly once below via cam_list[cam_delete];
+                      deleting it here double-frees it and any later use of
+                      the local "cam" pointer (cam->cfg below) is a UAF.
+                      The erase must use the same container's begin().*/
+                    webu->cam_list.erase(webu->cam_list.begin() + chk_indx);
                     webu->cam_cnt--;
                 pthread_mutex_unlock(&webu->mutex_camlst);
             }
